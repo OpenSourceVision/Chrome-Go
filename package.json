@@ -1,0 +1,15 @@
+{
+  "name": "chromego",
+  "version": "1.0.0",
+  "private": true,
+  "description": "纯 Node.js 项目：提取 chromeGO/edgeGo 节点，按落地国家命名并每日生成订阅文件",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "check": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "js-yaml": "^4.3.3"
+  }
+}

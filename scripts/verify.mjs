@@ -1,0 +1,225 @@
+// 本地验证：用 mock 上游与 mock GeoIP 校验纯 Node 版的采集、命名与三种输出。
+// 运行：npm run check
+
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+import yaml from "js-yaml";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const load = (file) => import(pathToFileURL(path.join(ROOT, file)).href);
+process.env.NO_GEOIP_CACHE = "1"; // 避免 mock 结果污染真实缓存
+
+// ---------- mock 上游数据 ----------
+const FIXTURES = {
+	hysteria: {
+		server: "1.2.3.4:48089",
+		up_mbps: 50,
+		down_mbps: 80,
+		auth_str: "auth123",
+		server_name: "example.com",
+		alpn: "h3",
+		protocol: "udp",
+	},
+	hysteria2: {
+		server: "5.6.7.8:443",
+		auth: "pass word",
+		tls: { sni: "hy2.example.com", insecure: true },
+	},
+	xray: {
+		outbounds: [
+			{
+				protocol: "vless",
+				settings: { vnext: [{ address: "9.9.9.9", port: 443, users: [{ id: "uuid-1", encryption: "none" }] }] },
+				streamSettings: {
+					network: "ws",
+					security: "tls",
+					tlsSettings: { serverName: "ws.example.com", fingerprint: "chrome" },
+					wsSettings: { path: "/ws", headers: { Host: "ws.example.com" } },
+				},
+			},
+		],
+	},
+	singbox: {
+		outbounds: [
+			{
+				type: "hysteria",
+				server: "10.10.10.10",
+				server_port: 8443,
+				up_mbps: 30,
+				down_mbps: 60,
+				auth_str: "sb",
+				tls: { server_name: "sb.example.com", alpn: ["h3"], insecure: true },
+			},
+		],
+	},
+	clash: [
+		"proxies:",
+		"  - name: c1",
+		"    type: hysteria2",
+		"    server: 11.11.11.11",
+		"    port: 443",
+		"    password: p1",
+		"    sni: c1.example.com",
+		"  - name: c2",
+		"    type: vless",
+		"    server: 9.9.9.9",
+		"    port: 443",
+		"    uuid: uuid-1",
+		"    network: ws",
+		"    tls: true",
+		"    servername: ws.example.com",
+		"    ws-opts:",
+		"      path: /ws",
+		"      headers:",
+		"        host: ws.example.com",
+		"  - name: c3",
+		"    type: ss",
+		"    server: 13.13.13.13",
+		"    port: 8388",
+		"    cipher: aes-256-gcm",
+		"    password: sp1",
+		"  - name: c4",
+		"    type: vmess",
+		"    server: 14.14.14.14",
+		"    port: 443",
+		"    uuid: u4",
+		"    alterId: 0",
+		"    network: ws",
+		"    tls: true",
+		"    servername: v4.example.com",
+		"    ws-opts:",
+		"      path: /v",
+		"      headers:",
+		"        host: v4.example.com",
+		"  - name: c5",
+		"    type: tuic",
+		"    server: 2001:db8::1",
+		"    port: 443",
+		"    uuid: u5",
+		"    password: p5",
+		"    sni: t5.example.com",
+		"    alpn: [h3]",
+		"",
+	].join("\n"),
+	naive: { proxy: "https://user:pass@naive.example.com" },
+};
+
+const GEOIP = {
+	"1.2.3.4": "US",
+	"11.11.11.11": "US",
+	"5.6.7.8": "JP",
+	"9.9.9.9": "US",
+	"10.10.10.10": "HK",
+	"13.13.13.13": "SG",
+	"14.14.14.14": "DE",
+	"2001:db8::1": "US",
+	"naive.example.com": "JP",
+};
+
+globalThis.fetch = async (url, options = {}) => {
+	const u = String(url);
+	if (u.includes("ip-api.com/batch")) {
+		const hosts = JSON.parse(options.body || "[]");
+		return Response.json(
+			hosts.map((query) => ({
+				query,
+				status: GEOIP[query] ? "success" : "fail",
+				countryCode: GEOIP[query] || "",
+			}))
+		);
+	}
+	if (u.includes("clash.meta2") || u.includes("/quick/")) return new Response(FIXTURES.clash, { status: 200 });
+	if (u.includes("hysteria2")) return Response.json(FIXTURES.hysteria2);
+	if (u.includes("hysteria")) return Response.json(FIXTURES.hysteria);
+	if (u.includes("xray")) return Response.json(FIXTURES.xray);
+	if (u.includes("singbox")) return Response.json(FIXTURES.singbox);
+	if (u.includes("naiveproxy")) return Response.json(FIXTURES.naive);
+	return new Response("not found", { status: 404 });
+};
+
+let failures = 0;
+function check(name, condition, detail = "") {
+	if (condition) console.log(`  PASS  ${name}`);
+	else {
+		failures += 1;
+		console.error(`  FAIL  ${name} ${detail}`);
+	}
+}
+const b64decode = (s) => Buffer.from(s, "base64").toString("utf8");
+
+const common = await load("common.js");
+const render = await load("render.js");
+
+console.log("\n== 源与命名 ==");
+check("包含深层 PAC/ipp 目录源", common.SOURCES.some((s) => s.url.includes("backup/img/1/2/ipp/hysteria/")));
+check("源总数合理", common.SOURCES.length <= 50, `sources=${common.SOURCES.length}`);
+
+const nodes = await common.collectNodes();
+check("节点非空", nodes.length > 0, `len=${nodes.length}`);
+check("命名格式符合 国旗+国家+两位序号", nodes.every((n) => /\S \S+ \d{2}$/.test(n.name)), nodes.map((n) => n.name).join("; "));
+check("美国节点按 01/02 递增", (() => {
+	const us = nodes.filter((n) => n.name.startsWith("\u{1F1FA}\u{1F1F8} 美国"));
+	return us.length >= 2 && us[0].name.endsWith(" 01") && us[1].name.endsWith(" 02");
+})());
+check("香港节点命名含中国香港", nodes.some((n) => n.name.includes("中国香港")));
+check("去重生效", new Set(nodes.map((n) => JSON.stringify([n.type, n.server, n.port, n.uuid]))).size === nodes.length);
+check("节点名全局唯一", new Set(nodes.map((n) => n.name)).size === nodes.length);
+
+console.log("\n== renderUri (uri.txt) ==");
+const uriText = render.renderUri(nodes);
+const lines = b64decode(uriText).split("\n").filter(Boolean);
+check("输出为有效 Base64", /^[A-Za-z0-9+/=]+$/.test(uriText));
+check("每条都是 URI scheme 或 Base64 串", lines.every((l) => /^([a-z0-9+.-]+:\/\/|[A-Za-z0-9+/=]+$)/i.test(l)));
+check("hysteria 用现代参数", lines.some((l) =>
+	l.startsWith("hysteria://1.2.3.4:48089?") && l.includes("security=tls") &&
+	l.includes("allowInsecure=true") && l.includes("sni=example.com") && !l.includes("peer=")
+));
+check("hysteria2 含 security=tls & alpn=h3", lines.some((l) =>
+	l.startsWith("hysteria2://") && l.includes("@5.6.7.8:443?") &&
+	l.includes("security=tls") && l.includes("allowInsecure=true") && l.includes("alpn=h3")
+));
+check("tuic IPv6 主机带方括号", lines.some((l) => l.startsWith("tuic://") && l.includes("@[2001:db8::1]:443?")));
+check("无 undefined 泄漏", !b64decode(uriText).includes("undefined"));
+
+console.log("\n== renderYaml (config.yaml) ==");
+const yamlText = render.renderYaml(nodes);
+let ycfg;
+try {
+	ycfg = yaml.load(yamlText);
+} catch (error) {
+	failures += 1;
+	console.error(`  FAIL  YAML 解析失败: ${error.message}`);
+}
+if (ycfg) {
+	check("proxies 为非空数组", Array.isArray(ycfg.proxies) && ycfg.proxies.length > 0);
+	check("节点字段完整", ycfg.proxies.every((p) => p.name && p.type && p.server && p.port));
+	check("节点名符合重命名格式", ycfg.proxies.every((p) => /\S \S+ \d{2}$/.test(p.name)));
+	check("proxy-groups 含自动选择", ycfg["proxy-groups"].some((g) => g.name === "自动选择"));
+}
+
+console.log("\n== renderJson (config.json) ==");
+let jcfg;
+try {
+	jcfg = JSON.parse(render.renderJson(nodes));
+} catch (error) {
+	failures += 1;
+	console.error(`  FAIL  JSON 解析失败: ${error.message}`);
+}
+if (jcfg) {
+	check("含 inbounds / outbounds / route", Array.isArray(jcfg.inbounds) && Array.isArray(jcfg.outbounds) && !!jcfg.route);
+	check("含 DIRECT / BLOCK / 节点选择 / 自动选择", ["DIRECT", "BLOCK", "节点选择", "自动选择"].every((tag) => jcfg.outbounds.some((o) => o.tag === tag)));
+	check("hysteria 带宽已提取为数字", jcfg.outbounds.some((o) => o.type === "hysteria" && o.server === "1.2.3.4" && o.up_mbps === 50));
+	check("ss 已转为 shadowsocks", jcfg.outbounds.some((o) => o.type === "shadowsocks" && o.method === "aes-256-gcm"));
+	check("selector 引用都存在", (() => {
+		const sel = jcfg.outbounds.find((o) => o.tag === "节点选择");
+		const tags = new Set(jcfg.outbounds.map((o) => o.tag));
+		return sel.outbounds.every((n) => tags.has(n));
+	})());
+}
+
+console.log("\n== 稳定性 ==");
+const nodes2 = await common.collectNodes();
+check("两次采集节点名一致", JSON.stringify(nodes.map((n) => n.name)) === JSON.stringify(nodes2.map((n) => n.name)));
+
+console.log(failures === 0 ? "\n全部通过" : `\n失败 ${failures} 项`);
+process.exit(failures === 0 ? 0 : 1);

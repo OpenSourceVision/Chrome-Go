@@ -1,0 +1,4 @@
+node_modules/
+.geoip-cache.json
+.env
+*.log

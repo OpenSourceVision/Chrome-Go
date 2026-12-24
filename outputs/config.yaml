@@ -1,0 +1,333 @@
+port: 7890
+allow-lan: true
+mode: rule
+log-level: info
+unified-delay: true
+global-client-fingerprint: chrome
+dns:
+  enable: true
+  listen: ":53"
+  ipv6: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:
+    - 223.5.5.5
+    - 8.8.8.8
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  fallback:
+    - https://1.0.0.1/dns-query
+    - tls://dns.google
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    ipcidr:
+      - 240.0.0.0/4
+proxies:
+  - type: hysteria
+    server: 137.175.82.41
+    port: 20022
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 01
+  - type: hysteria
+    server: 137.175.82.41
+    port: 45678
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 02
+  - type: hysteria
+    server: 137.175.82.42
+    port: 25671
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 03
+  - type: hysteria
+    server: 137.175.82.43
+    port: 25672
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 04
+  - type: hysteria
+    server: 137.175.82.44
+    port: 25673
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 05
+  - type: hysteria
+    server: 2001:bc8:32d7:17b::2
+    port: 11000
+    auth-str: dongtaiwang.com
+    sni: apple.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    protocol: udp
+    up: 11 Mbps
+    down: 55 Mbps
+    name: 🇫🇷 法国 01
+  - type: hysteria
+    server: 2001:bc8:32d7:17b::2
+    port: 11000
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: apple.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇫🇷 法国 02
+  - type: hysteria
+    server: 38.174.184.194
+    port: 20022
+    auth_str: dongtaiwang.com
+    up: 20
+    down: 20
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 06
+  - type: hysteria
+    server: 38.174.184.195
+    port: 25674
+    auth_str: dongtaiwang.com
+    up: 20
+    down: 20
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 07
+  - type: hysteria
+    server: 45.150.65.154
+    port: 47119
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇬🇧 英国 01
+  - type: hysteria
+    server: 5.83.129.143
+    port: 26691
+    auth-str: dongtaiwang.com
+    sni: apple.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    protocol: udp
+    up: 11 Mbps
+    down: 55 Mbps
+    name: 🇩🇪 德国 01
+  - type: hysteria
+    server: 5.83.129.90
+    port: 54177
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇩🇪 德国 02
+  - type: hysteria
+    server: 62.210.70.191
+    port: 33221
+    auth-str: dongtaiwang.com
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    protocol: udp
+    up: 11 Mbps
+    down: 55 Mbps
+    name: 🇫🇷 法国 03
+  - type: hysteria2
+    server: 2001:bc8:32d7:17b::4
+    port: 22000
+    password: dongtaiwang.com
+    fast-open: true
+    sni: www.microsoft.com
+    skip-cert-verify: true
+    name: 🇫🇷 法国 04
+  - type: hysteria2
+    server: 2001:bc8:32d7:17b::6
+    port: 22000
+    password: dongtaiwang.com
+    fast-open: true
+    sni: www.microsoft.com
+    skip-cert-verify: true
+    name: 🇫🇷 法国 05
+  - type: hysteria2
+    server: 2001:bc8:32d7:17b::7
+    port: 22000
+    password: dongtaiwang.com
+    fast-open: true
+    sni: www.microsoft.com
+    skip-cert-verify: true
+    name: 🇫🇷 法国 06
+  - type: hysteria2
+    server: 2001:bc8:32d7:17b::8
+    port: 22000
+    password: dongtaiwang.com
+    fast-open: true
+    sni: www.microsoft.com
+    skip-cert-verify: true
+    name: 🇫🇷 法国 07
+  - type: hysteria2
+    server: 2001:bc8:32d7:302::11
+    port: 20088
+    password: dongtaiwang.com
+    fast-open: true
+    sni: apple.com
+    skip-cert-verify: true
+    name: 🇫🇷 法国 08
+  - server: 2001:bc8:32d7:302::16
+    port: 34997
+    type: tuic
+    uuid: 8687b6e0-ef24-4cd2-bcd2-02d3732bf554
+    password: dongtaiwang.com
+    alpn:
+      - h3
+    sni: bing.com
+    skip-cert-verify: true
+    reduce-rtt: true
+    udp-relay-mode: native
+    congestion-controller: bbr
+    name: 🇫🇷 法国 09
+  - type: vless
+    server: 2001:bc8:32d7:302::13
+    port: 34324
+    uuid: 26c462ba-a90c-4814-9d7c-a629bc0bdb5c
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    reality-opts:
+      public-key: pHn5CHa2P6-lNBIkTOI3zJQN19jfNFkXxGFuyefpP0M
+      short-id: ""
+    skip-cert-verify: true
+    name: 🇫🇷 法国 10
+  - type: vmess
+    server: 104.21.238.35
+    port: 2086
+    uuid: ee420fda-efb7-48a8-9249-8987e36ebd9e
+    network: ws
+    tls: false
+    udp: true
+    ws-opts:
+      path: github.com/Alvin9999
+      headers:
+        host: ip29.9447609.xyz
+    alterId: 0
+    cipher: auto
+    name: 🇺🇸 美国 08
+proxy-groups:
+  - name: 节点选择
+    type: select
+    proxies:
+      - 自动选择
+      - DIRECT
+      - 🇺🇸 美国 01
+      - 🇺🇸 美国 02
+      - 🇺🇸 美国 03
+      - 🇺🇸 美国 04
+      - 🇺🇸 美国 05
+      - 🇫🇷 法国 01
+      - 🇫🇷 法国 02
+      - 🇺🇸 美国 06
+      - 🇺🇸 美国 07
+      - 🇬🇧 英国 01
+      - 🇩🇪 德国 01
+      - 🇩🇪 德国 02
+      - 🇫🇷 法国 03
+      - 🇫🇷 法国 04
+      - 🇫🇷 法国 05
+      - 🇫🇷 法国 06
+      - 🇫🇷 法国 07
+      - 🇫🇷 法国 08
+      - 🇫🇷 法国 09
+      - 🇫🇷 法国 10
+      - 🇺🇸 美国 08
+  - name: 自动选择
+    type: url-test
+    url: http://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+    proxies:
+      - 🇺🇸 美国 01
+      - 🇺🇸 美国 02
+      - 🇺🇸 美国 03
+      - 🇺🇸 美国 04
+      - 🇺🇸 美国 05
+      - 🇫🇷 法国 01
+      - 🇫🇷 法国 02
+      - 🇺🇸 美国 06
+      - 🇺🇸 美国 07
+      - 🇬🇧 英国 01
+      - 🇩🇪 德国 01
+      - 🇩🇪 德国 02
+      - 🇫🇷 法国 03
+      - 🇫🇷 法国 04
+      - 🇫🇷 法国 05
+      - 🇫🇷 法国 06
+      - 🇫🇷 法国 07
+      - 🇫🇷 法国 08
+      - 🇫🇷 法国 09
+      - 🇫🇷 法国 10
+      - 🇺🇸 美国 08
+rules:
+  - DOMAIN,clash.razord.top,DIRECT
+  - DOMAIN,yacd.haishan.me,DIRECT
+  - GEOIP,LAN,DIRECT
+  - GEOIP,CN,DIRECT
+  - MATCH,节点选择
