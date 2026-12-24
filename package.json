@@ -7,7 +7,8 @@
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
-    "check": "node scripts/verify.mjs"
+    "check": "node scripts/verify.mjs",
+    "actions": "node scripts/actions.mjs"
   },
   "dependencies": {
     "js-yaml": "^4.3.3"
