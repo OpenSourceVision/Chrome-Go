@@ -211,7 +211,29 @@ if (jcfg) {
 	check("hysteria 带宽已提取为数字", jcfg.outbounds.some((o) => o.type === "hysteria" && o.server === "1.2.3.4" && o.up_mbps === 50));
 	check("ss 已转为 shadowsocks", jcfg.outbounds.some((o) => o.type === "shadowsocks" && o.method === "aes-256-gcm"));
 	check("无 DIRECT / BLOCK / 策略组", !jcfg.outbounds.some((o) => ["direct", "block", "selector", "urltest"].includes(o.type)));
+	check("hysteria 带宽为数值", jcfg.outbounds.filter((o) => o.type === "hysteria").every((o) => typeof o.up_mbps === "number" && typeof o.down_mbps === "number"));
+	check("reality 位于 tls.reality 而非出站顶层", (() => {
+		const vless = jcfg.outbounds.find((o) => o.type === "vless");
+		return vless && !vless.reality && (!vless.tls || !vless.tls.reality || vless.tls.reality.public_key);
+	})());
 }
+
+console.log("\n== sing-box 严格格式专项 ==");
+const sbStrict = JSON.parse(render.renderSingbox([
+	{
+		type: "vless", server: "1.1.1.1", port: 443, uuid: "u1", name: "测试",
+		tls: true, servername: "real.example.com", "client-fingerprint": "chrome",
+		"reality-opts": { "public-key": "pk123", "short-id": "abcd" },
+		network: "grpc", "grpc-opts": { "grpc-service-name": "TunService" },
+	},
+	{ type: "hysteria", server: "2.2.2.2", port: 443, auth_str: "a", name: "无带宽" },
+]));
+const vlessOut = sbStrict.outbounds[0];
+check("vless 出站无顶层 reality", !("reality" in vlessOut));
+check("vless reality 位于 tls.reality", vlessOut.tls?.reality?.public_key === "pk123" && vlessOut.tls.reality.short_id === "abcd");
+check("vless tls.enabled 为 true", vlessOut.tls?.enabled === true);
+check("vless grpc service_name 正确读取", vlessOut.transport?.type === "grpc" && vlessOut.transport.service_name === "TunService");
+check("hysteria 缺省带宽回退数值", typeof sbStrict.outbounds[1].up_mbps === "number" && typeof sbStrict.outbounds[1].down_mbps === "number");
 
 console.log("\n== 稳定性 ==");
 const nodes2 = await common.collectNodes();

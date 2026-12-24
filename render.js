@@ -29,8 +29,8 @@ function toOutbound(node) {
 	if (type === "hysteria") {
 		return {
 			...base,
-			up_mbps: toNumber(node.up),
-			down_mbps: toNumber(node.down),
+			up_mbps: toNumber(node.up) || 100,
+			down_mbps: toNumber(node.down) || 100,
 			auth_str: node.auth_str ?? "",
 			obfs: node.obfs ?? "",
 			network: "udp",
@@ -74,11 +74,15 @@ function toOutbound(node) {
 		}
 		const reality = node["reality-opts"];
 		if (reality?.["public-key"]) {
-			outbound.tls = { ...(outbound.tls || { enabled: true }), enabled: true };
-			outbound.reality = {
+			// sing-box 规定 reality 属于 tls.reality，而非出站顶层字段
+			outbound.tls = {
+				...(outbound.tls || {}),
 				enabled: true,
-				public_key: reality["public-key"],
-				short_id: reality["short-id"] ?? "",
+				reality: {
+					enabled: true,
+					public_key: reality["public-key"],
+					short_id: reality["short-id"] ?? "",
+				},
 			};
 		}
 		const network = node.network ?? "tcp";
@@ -92,7 +96,7 @@ function toOutbound(node) {
 		} else if (network === "grpc") {
 			outbound.transport = {
 				type: "grpc",
-				service_name: node["grpc-opts"]?.["rpc-service-name"] ?? "",
+				service_name: node["grpc-opts"]?.["grpc-service-name"] ?? node["grpc-opts"]?.["rpc-service-name"] ?? "",
 			};
 		}
 		return outbound;

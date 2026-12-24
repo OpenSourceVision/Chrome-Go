@@ -573,7 +573,8 @@ export function nodeToUri(node) {
 		if (reality["public-key"]) params.set("pbk", reality["public-key"]);
 		if (reality["short-id"]) params.set("sid", reality["short-id"]);
 		if (node.servername) params.set("sni", node.servername);
-		if (node["grpc-opts"]?.["rpc-service-name"]) params.set("serviceName", node["grpc-opts"]["rpc-service-name"]);
+		const grpcService = node["grpc-opts"]?.["grpc-service-name"] ?? node["grpc-opts"]?.["rpc-service-name"];
+		if (grpcService) params.set("serviceName", grpcService);
 		if (node["ws-opts"]?.path) params.set("path", node["ws-opts"].path);
 		const wsHost = node["ws-opts"]?.headers?.host ?? node["ws-opts"]?.headers?.Host;
 		if (wsHost) params.set("host", wsHost);
