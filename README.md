@@ -10,12 +10,12 @@
 | `outputs/clash.yaml` | YAML | Clash/Mihomo 配置，含「节点选择」「自动选择」分组 |
 | `outputs/singbox.json` | JSON | sing-box 配置，含 mixed 入站、节点选择/自动选择/DIRECT/BLOCK |
 
-订阅地址（把 `<用户名>`、`<仓库名>` 替换为实际值）：
+订阅地址：
 
 ```
-https://raw.githubusercontent.com/<用户名>/<仓库名>/main/outputs/uri.txt
-https://raw.githubusercontent.com/<用户名>/<仓库名>/main/outputs/clash.yaml
-https://raw.githubusercontent.com/<用户名>/<仓库名>/main/outputs/singbox.json
+https://raw.githubusercontent.com/OpenSourceVision/Chrome-Go/main/outputs/uri.txt
+https://raw.githubusercontent.com/OpenSourceVision/Chrome-Go/main/outputs/clash.yaml
+https://raw.githubusercontent.com/OpenSourceVision/Chrome-Go/main/outputs/singbox.json
 ```
 
 ## 节点落地 IP 重命名
