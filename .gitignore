@@ -1,5 +1,6 @@
 node_modules/
 .geoip-cache.json
+.alive-cache.json
 .workbuddy-ai/
 .env
 *.log

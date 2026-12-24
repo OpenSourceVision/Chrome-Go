@@ -263,6 +263,19 @@ check("collectRawNodes 不命名", raw.length > 0 && raw.every((n) => !n.name));
 const named = common.nameAliveNodes(raw.slice(0, 2).map((n) => ({ node: n, countryCode: "US" })));
 check("nameAliveNodes 按国家编号", named.length === 2 && named[0].name.endsWith(" 01") && named[1].name.endsWith(" 02"));
 
+console.log("\n== 两次测活合并（直连 IPv4 + WARP IPv6） ==");
+const ipv4Entry = { node: { type: "hysteria", server: "137.175.82.41", port: 45678, auth_str: "a" }, countryCode: "US" };
+const ipv6Entry = { node: { type: "vless", server: "2001:bc8:32d7:302::14", port: 37783, uuid: "u-x" }, countryCode: "FR" };
+const merged = common.mergeAliveEntries([ipv4Entry], [ipv6Entry]);
+check("合并取并集保留 IPv4 + IPv6", merged.length === 2);
+check("同一身份键按本次优先去重", (() => {
+	const prev = { node: { ...ipv4Entry.node, servername: "old.example.com" }, countryCode: "US" };
+	const cur = { node: { ...ipv4Entry.node, servername: "new.example.com" }, countryCode: "DE" };
+	const m = common.mergeAliveEntries([prev], [cur]);
+	return m.length === 1 && m[0].node.servername === "new.example.com" && m[0].countryCode === "DE";
+})());
+check("合并忽略空条目", common.mergeAliveEntries([null, ipv4Entry], [undefined, ipv6Entry]).length === 2);
+
 const kernel = await load("kernel.js");
 check("Windows 内核资产匹配正式版", kernel.platformSpec("win32", "x64").assetRe.test("mihomo-windows-amd64-compatible-v1.19.35.zip"));
 check("Linux 内核资产匹配正式版", kernel.platformSpec("linux", "x64").assetRe.test("mihomo-linux-amd64-compatible-v1.19.35.gz"));

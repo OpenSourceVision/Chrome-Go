@@ -226,7 +226,7 @@ async function fetchData(site, nodes) {
 }
 
 /** 节点身份键：同一落地节点即使来自不同源、字段完备度不同，也应视为同一节点。 */
-function nodeIdentity(node) {
+export function nodeIdentity(node) {
 	return [
 		node.type ?? "",
 		node.server ?? "",
@@ -234,6 +234,15 @@ function nodeIdentity(node) {
 		node.uuid ?? "",
 		node.password ?? node.auth_str ?? "",
 	].join("|");
+}
+
+/** 按身份键合并存活条目，后者（current，本次测活）优先。用于直连 + WARP 两次测活取并集。 */
+export function mergeAliveEntries(previous, current) {
+	const map = new Map();
+	for (const entry of [...previous, ...current]) {
+		if (entry?.node) map.set(nodeIdentity(entry.node), entry);
+	}
+	return [...map.values()];
 }
 
 /** 按身份键去重；冲突时保留字段更完整的版本。 */
