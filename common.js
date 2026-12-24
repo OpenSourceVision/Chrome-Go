@@ -15,9 +15,7 @@ const DEEP = `${MIRROR_GITLAB}/backup/img/1/2/ipp`;
 const DEEP_PAC = "https://www.gitlabip.xyz/Alvin9999/PAC/refs/heads/master/backup/img/1/2/ipp";
 
 /**
- * 上游来源列表（浅层 pac2 + 深层 PAC/ipp 两类目录）。
- * 同类多镜像的重复内容已去重，且源总数控制在 Cloudflare subrequest 配额内
- * （37 个源 + 1 次 GeoIP 批量查询 = 38，低于免费版 50 次上限）。
+ * 上游来源列表（浅层 pac2 + 深层 PAC/ipp 两类目录），同类多镜像重复内容已去重。
  * 持续 404 的 fastly.jsdelivr.net 镜像已移除。
  */
 export const SOURCES = [
@@ -69,7 +67,7 @@ const GEOIP_BATCH_SIZE = 100;
 const GEOIP_CACHE_TTL = 86400; // 24 小时
 
 /** ISO 3166-1 alpha-2 → [国旗, 中文名称]。港澳台按中国地区规范命名。 */
-export const COUNTRY_NAMES = {
+const COUNTRY_NAMES = {
 	US: ["\u{1F1FA}\u{1F1F8}", "美国"],
 	CN: ["\u{1F1E8}\u{1F1F3}", "中国"],
 	HK: ["\u{1F1ED}\u{1F1F0}", "中国香港"],
@@ -131,20 +129,20 @@ export const COUNTRY_NAMES = {
 };
 
 /** 由两位国家代码生成国旗 emoji。 */
-export function flagEmoji(code) {
+function flagEmoji(code) {
 	if (!/^[A-Z]{2}$/.test(code || "")) return "🌐";
 	return String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt(0)));
 }
 
 /** 拼接 host:port，IPv6 自动加方括号。 */
-export function hostPort(host, port) {
+function hostPort(host, port) {
 	const value = String(host ?? "");
 	const bracketed = value.includes(":") && !value.startsWith("[") ? `[${value}]` : value;
 	return `${bracketed}:${port}`;
 }
 
 /** 拆分 host:port，兼容 IPv6 方括号写法；返回不含方括号的纯 host。 */
-export function splitHostPort(value) {
+function splitHostPort(value) {
 	const input = String(value ?? "").trim();
 	if (!input) return { host: "", port: "" };
 	if (input.startsWith("[")) {
@@ -156,7 +154,7 @@ export function splitHostPort(value) {
 	return { host: input.slice(0, idx), port: input.slice(idx + 1) };
 }
 
-export function toBase64(text) {
+function toBase64(text) {
 	const bytes = new TextEncoder().encode(text);
 	let binary = "";
 	for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -226,7 +224,7 @@ async function fetchData(site, nodes) {
 }
 
 /** 节点身份键：同一落地节点即使来自不同源、字段完备度不同，也应视为同一节点。 */
-export function nodeIdentity(node) {
+function nodeIdentity(node) {
 	return [
 		node.type ?? "",
 		node.server ?? "",
@@ -391,7 +389,7 @@ function processSingbox(data, nodes) {
 	});
 }
 
-function processClash(data, ctx) {
+function processClash(data, nodes) {
 	let content;
 	try {
 		content = yaml.load(data);
@@ -405,7 +403,7 @@ function processClash(data, ctx) {
 		if (!proxy.server || !proxy.port || !proxy.type) continue;
 		const node = { ...proxy };
 		delete node.name; // 名称由 GeoIP 统一生成
-		addNode(ctx, node);
+		addNode(nodes, node);
 	}
 }
 
@@ -531,13 +529,6 @@ export function nameAliveNodes(entries) {
 		node.name = `${flag} ${label} ${String(next).padStart(2, "0")}`;
 	}
 	return sorted.map((e) => e.node);
-}
-
-/** 兼容旧调用：采集 + 基于 server 的 GeoIP 命名（不经测活）。 */
-export async function collectNodes() {
-	const nodes = await collectRawNodes();
-	const countries = await lookupCountries(nodes.map((n) => n.server));
-	return nameAliveNodes(nodes.map((node) => ({ node, countryCode: countries.get(node.server) || "" })));
 }
 
 /** 将统一节点渲染为通用 URI。naive 节点输出 Base64 代理串。 */

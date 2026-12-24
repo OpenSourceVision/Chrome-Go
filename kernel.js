@@ -4,9 +4,8 @@
  * 本地已存在且与最新版本一致时直接复用，不做无谓下载。
  */
 import { spawnSync } from "node:child_process";
-import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
+import { mkdir, writeFile, rename, unlink, chmod } from "node:fs/promises";
 import { createGunzip, inflateRawSync } from "node:zlib";
-import { chmod } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,7 +38,7 @@ export function platformSpec(platform = process.platform, arch = process.arch) {
 }
 
 /** 获取本地内核版本字符串（如 v1.19.35），不存在或不可执行时返回空。 */
-export function localVersion(binPath) {
+function localVersion(binPath) {
 	try {
 		const r = spawnSync(binPath, ["-v"], { encoding: "utf8", timeout: 10000, windowsHide: true });
 		if (r.status !== 0 || !r.stdout) return "";
@@ -126,7 +125,6 @@ async function downloadAndInstall(latest, spec, binPath) {
 		await unlink(tmp).catch(() => {});
 		throw error;
 	}
-	await writeFile(path.join(KERNEL_DIR, "version.json"), JSON.stringify({ tag: latest.tag, asset: latest.name, ts: Date.now() }, null, 2));
 	console.log(`内核已更新到 ${latest.tag} (${spec.binName}, ${binary.length} 字节)`);
 }
 
@@ -134,7 +132,7 @@ async function downloadAndInstall(latest, spec, binPath) {
  * 确保内核存在且为最新正式版，返回可执行文件路径。
  * 网络异常时回退到本地已有内核（若存在），避免阻塞主流程。
  */
-export async function ensureKernel({ allowDownload = true } = {}) {
+export async function ensureKernel() {
 	const spec = platformSpec();
 	const binPath = path.join(KERNEL_DIR, spec.binName);
 	const current = localVersion(binPath);
@@ -155,20 +153,7 @@ export async function ensureKernel({ allowDownload = true } = {}) {
 		console.log(`内核已是最新正式版 ${current}`);
 		return binPath;
 	}
-	if (!allowDownload) {
-		if (current) return binPath;
-		throw new Error("本地无内核且已禁用下载");
-	}
 	console.log(`内核版本 ${current || "无"} → ${latest.tag}，开始下载 ${latest.name}`);
 	await downloadAndInstall(latest, spec, binPath);
 	return binPath;
-}
-
-/** 读取本地 version.json（供诊断 / 测试）。 */
-export async function readVersionFile() {
-	try {
-		return JSON.parse(await readFile(path.join(KERNEL_DIR, "version.json"), "utf8"));
-	} catch {
-		return null;
-	}
 }

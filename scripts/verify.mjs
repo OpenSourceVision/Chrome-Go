@@ -150,12 +150,19 @@ const b64decode = (s) => Buffer.from(s, "base64").toString("utf8");
 const common = await load("common.js");
 const render = await load("render.js");
 
+// 测试辅助：采集全部节点并按 server 的 GeoIP 结果命名（生产管线使用 collectRawNodes + 测活 + nameAliveNodes）。
+async function collectNodes() {
+	const raw = await common.collectRawNodes();
+	const countries = await common.lookupCountries(raw.map((n) => n.server));
+	return common.nameAliveNodes(raw.map((node) => ({ node, countryCode: countries.get(node.server) || "" })));
+}
+
 console.log("\n== 源与命名 ==");
 check("包含深层 PAC/ipp 目录源", common.SOURCES.some((s) => s.url.includes("backup/img/1/2/ipp/hysteria/")));
 check("包含深层 xray 1-4 源", ["1", "2", "3", "4"].every((n) => common.SOURCES.some((s) => s.url.includes(`backup/img/1/2/ipp/xray/${n}/config.json`))));
 check("源总数合理", common.SOURCES.length <= 50, `sources=${common.SOURCES.length}`);
 
-const nodes = await common.collectNodes();
+const nodes = await collectNodes();
 check("节点非空", nodes.length > 0, `len=${nodes.length}`);
 check("命名格式符合 国旗+国家+两位序号", nodes.every((n) => /\S \S+ \d{2}$/.test(n.name)), nodes.map((n) => n.name).join("; "));
 check("美国节点按 01/02 递增", (() => {
@@ -254,7 +261,7 @@ const xhttpSb = JSON.parse(render.renderSingbox([xhttpNode]));
 check("sing-box 跳过 xhttp/encryption 节点", xhttpSb.outbounds.length === 0);
 
 console.log("\n== 稳定性 ==");
-const nodes2 = await common.collectNodes();
+const nodes2 = await collectNodes();
 check("两次采集节点名一致", JSON.stringify(nodes.map((n) => n.name)) === JSON.stringify(nodes2.map((n) => n.name)));
 
 console.log("\n== 两阶段管线 ==");

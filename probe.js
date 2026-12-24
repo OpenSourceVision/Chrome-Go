@@ -1,8 +1,8 @@
 /**
  * 使用 mihomo 内核对节点测活并获取落地 IP / 国家。
  *
- * 原理：单一 mixed 入站 + 一个 selector 策略组（PROBE）包含全部候选节点，
- * 测活时依次 PUT /proxies/PROBE 切换选中节点，再经入站访问 Cloudflare 的
+ * 原理：单一 mixed 入站 + 一个 selector 策略组（测活出口）包含全部候选节点，
+ * 测活时依次 PUT /proxies/测活出口 切换选中节点，再经入站访问 Cloudflare 的
  * cdn-cgi/trace，由回显的 ip= 与 loc= 同时判定「存活」「落地 IP」「归属国家」。
  * 这样无需为每个节点开独立入站，配置规模与节点数解耦。
  *
