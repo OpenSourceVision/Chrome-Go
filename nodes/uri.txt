@@ -1,0 +1,6 @@
+hysteria://[2001:bc8:32d7:17b::2]:11000?auth=&upmbps=100&downmbps=100&security=tls&sni=apple.com&allowInsecure=true&alpn=h3
+hysteria://[2001:bc8:32d7:17b::2]:11000?auth=dongtaiwang.com&upmbps=100&downmbps=100&security=tls&sni=apple.com&allowInsecure=true&alpn=h3
+hysteria://45.150.65.154:47119?auth=dongtaiwang.com&upmbps=100&downmbps=100&security=tls&sni=bing.com&allowInsecure=true&alpn=h3
+hysteria://5.83.129.143:26691?auth=&upmbps=100&downmbps=100&security=tls&sni=apple.com&allowInsecure=true&alpn=h3
+hysteria2://dongtaiwang.com@[2001:bc8:32d7:17b::8]:22000?upmbps=100&downmbps=100&security=tls&sni=apple.com&allowInsecure=true&alpn=h3
+vless://26c462ba-a90c-4814-9d7c-a629bc0bdb5c@[2001:bc8:32d7:302::13]:34324?security=reality&allowInsecure=1&flow=xtls-rprx-vision&type=tcp&pbk=pHn5CHa2P6-lNBIkTOI3zJQN19jfNFkXxGFuyefpP0M

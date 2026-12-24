@@ -475,20 +475,26 @@ export async function lookupCountries(hosts) {
 }
 
 /**
- * 采集全部上游节点，统一去重、排序，并按落地国家生成名称：
- * 🇺🇸 美国 01、🇯🇵 日本 01 ...（每个国家独立从 01 编号）。
- * 未识别归属的节点命名为 🌐 未知 01。
+ * 采集全部上游节点，仅做身份键去重与稳定排序，不命名、不做 GeoIP 查询。
+ * 供两阶段管线使用：先落盘全量节点，再测活，最后对存活节点一次性命名。
  */
-export async function collectNodes() {
+export async function collectRawNodes() {
 	const nodeMap = new Map();
 	await Promise.all(SOURCES.map((site) => fetchData(site, nodeMap)));
+	return [...nodeMap.values()].sort((a, b) => nodeSortKey(a).localeCompare(nodeSortKey(b)));
+}
 
-	const nodes = [...nodeMap.values()].sort((a, b) => nodeSortKey(a).localeCompare(nodeSortKey(b)));
-	const countries = await lookupCountries(nodes.map((n) => n.server));
-
+/**
+ * 对已测活的节点按落地国家一次性命名：
+ * 🇺🇸 美国 01、🇯🇵 日本 01 ...（每个国家独立从 01 编号）。
+ * 入参 entries 为 [{ node, countryCode }]，先按身份键稳定排序再编号，保证名称稳定。
+ * 未识别归属的节点命名为 🌐 未知 01。
+ */
+export function nameAliveNodes(entries) {
+	const sorted = [...entries].sort((a, b) => nodeSortKey(a.node).localeCompare(nodeSortKey(b.node)));
 	const counters = new Map();
-	for (const node of nodes) {
-		const code = countries.get(node.server) || "";
+	for (const { node, countryCode } of sorted) {
+		const code = countryCode || "";
 		const mapped = COUNTRY_NAMES[code];
 		let flag, label;
 		if (mapped) {
@@ -505,7 +511,14 @@ export async function collectNodes() {
 		counters.set(code, next);
 		node.name = `${flag} ${label} ${String(next).padStart(2, "0")}`;
 	}
-	return nodes;
+	return sorted.map((e) => e.node);
+}
+
+/** 兼容旧调用：采集 + 基于 server 的 GeoIP 命名（不经测活）。 */
+export async function collectNodes() {
+	const nodes = await collectRawNodes();
+	const countries = await lookupCountries(nodes.map((n) => n.server));
+	return nameAliveNodes(nodes.map((node) => ({ node, countryCode: countries.get(node.server) || "" })));
 }
 
 /** 将统一节点渲染为通用 URI。naive 节点输出 Base64 代理串。 */

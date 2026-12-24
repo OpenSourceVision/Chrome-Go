@@ -191,10 +191,10 @@ try {
 	console.error(`  FAIL  YAML 解析失败: ${error.message}`);
 }
 if (ycfg) {
+	check("仅含 proxies 键", Object.keys(ycfg).length === 1 && Array.isArray(ycfg.proxies));
 	check("proxies 为非空数组", Array.isArray(ycfg.proxies) && ycfg.proxies.length > 0);
 	check("节点字段完整", ycfg.proxies.every((p) => p.name && p.type && p.server && p.port));
 	check("节点名符合重命名格式", ycfg.proxies.every((p) => /\S \S+ \d{2}$/.test(p.name)));
-	check("proxy-groups 含自动选择", ycfg["proxy-groups"].some((g) => g.name === "自动选择"));
 }
 
 console.log("\n== renderSingbox (singbox.json) ==");
@@ -206,20 +206,40 @@ try {
 	console.error(`  FAIL  JSON 解析失败: ${error.message}`);
 }
 if (jcfg) {
-	check("含 inbounds / outbounds / route", Array.isArray(jcfg.inbounds) && Array.isArray(jcfg.outbounds) && !!jcfg.route);
-	check("含 DIRECT / BLOCK / 节点选择 / 自动选择", ["DIRECT", "BLOCK", "节点选择", "自动选择"].every((tag) => jcfg.outbounds.some((o) => o.tag === tag)));
+	check("仅含 outbounds 键", Object.keys(jcfg).length === 1 && Array.isArray(jcfg.outbounds));
+	check("outbounds 为节点数组", jcfg.outbounds.length > 0 && jcfg.outbounds.every((o) => o.type && o.tag && o.server));
 	check("hysteria 带宽已提取为数字", jcfg.outbounds.some((o) => o.type === "hysteria" && o.server === "1.2.3.4" && o.up_mbps === 50));
 	check("ss 已转为 shadowsocks", jcfg.outbounds.some((o) => o.type === "shadowsocks" && o.method === "aes-256-gcm"));
-	check("selector 引用都存在", (() => {
-		const sel = jcfg.outbounds.find((o) => o.tag === "节点选择");
-		const tags = new Set(jcfg.outbounds.map((o) => o.tag));
-		return sel.outbounds.every((n) => tags.has(n));
-	})());
+	check("无 DIRECT / BLOCK / 策略组", !jcfg.outbounds.some((o) => ["direct", "block", "selector", "urltest"].includes(o.type)));
 }
 
 console.log("\n== 稳定性 ==");
 const nodes2 = await common.collectNodes();
 check("两次采集节点名一致", JSON.stringify(nodes.map((n) => n.name)) === JSON.stringify(nodes2.map((n) => n.name)));
+
+console.log("\n== 两阶段管线 ==");
+const raw = await common.collectRawNodes();
+check("collectRawNodes 不命名", raw.length > 0 && raw.every((n) => !n.name));
+const named = common.nameAliveNodes(raw.slice(0, 2).map((n) => ({ node: n, countryCode: "US" })));
+check("nameAliveNodes 按国家编号", named.length === 2 && named[0].name.endsWith(" 01") && named[1].name.endsWith(" 02"));
+
+const kernel = await load("kernel.js");
+check("Windows 内核资产匹配正式版", kernel.platformSpec("win32", "x64").assetRe.test("mihomo-windows-amd64-compatible-v1.19.35.zip"));
+check("Linux 内核资产匹配正式版", kernel.platformSpec("linux", "x64").assetRe.test("mihomo-linux-amd64-compatible-v1.19.35.gz"));
+check("排除 alpha 预发布资产", !kernel.platformSpec("linux", "x64").assetRe.test("mihomo-linux-amd64-alpha-v1.19.35.gz"));
+
+const probe = await load("probe.js");
+check("parseTrace 解析 ip 与 loc", (() => {
+	const t = probe.parseTrace("fl=123\nip=1.2.3.4\nloc=US\nts=1");
+	return t && t.ip === "1.2.3.4" && t.loc === "US";
+})());
+check("parseTrace 拒绝无效文本", probe.parseTrace("garbage") === null);
+const pcfg = probe.buildProbeConfig(raw.slice(0, 3));
+check("探测配置含 selector 策略组与全部节点", (() => {
+	const c = yaml.load(pcfg.config);
+	const g = c["proxy-groups"].find((x) => x.name === probe.PROBE_GROUP);
+	return c.proxies.length === 3 && g && g.proxies.length === 3 && c["mixed-port"] > 0;
+})());
 
 console.log(failures === 0 ? "\n全部通过" : `\n失败 ${failures} 项`);
 process.exit(failures === 0 ? 0 : 1);

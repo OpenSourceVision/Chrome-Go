@@ -3,3 +3,8 @@ node_modules/
 .workbuddy-ai/
 .env
 *.log
+mihomo/mihomo
+mihomo/mihomo.exe
+mihomo/*.zip
+mihomo/*.gz
+mihomo/version.json
