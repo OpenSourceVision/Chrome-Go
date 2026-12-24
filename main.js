@@ -11,6 +11,7 @@ import { collectRawNodes, nameAliveNodes, nodeToUri } from "./common.js";
 import { renderUri, renderClash, renderSingbox } from "./render.js";
 import { ensureKernel } from "./kernel.js";
 import { probeNodes } from "./probe.js";
+import { updateReadmeStatus } from "./status.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const NODES_DIR = path.join(ROOT, "nodes");
@@ -49,6 +50,8 @@ async function main() {
 		await writeFile(path.join(OUT, name), content, "utf8");
 		console.log(`生成 outputs/${name} (${content.length} 字符)`);
 	}
+	await updateReadmeStatus(named.length);
+	console.log(`已更新 README 状态：可用节点 ${named.length} 个`);
 }
 
 main().catch((err) => {

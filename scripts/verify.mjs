@@ -241,5 +241,11 @@ check("探测配置含 selector 策略组与全部节点", (() => {
 	return c.proxies.length === 3 && g && g.proxies.length === 3 && c["mixed-port"] > 0;
 })());
 
+const status = await load("status.js");
+check("状态行含北京时间与节点数", (() => {
+	const line = status.formatStatusLine(7, new Date("2026-12-24T12:04:00Z"));
+	return line.includes("2026-12-24 20:04") && line.includes("可用节点：7 个");
+})());
+
 console.log(failures === 0 ? "\n全部通过" : `\n失败 ${failures} 项`);
 process.exit(failures === 0 ? 0 : 1);
