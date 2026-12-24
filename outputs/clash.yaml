@@ -1,4 +1,107 @@
 proxies:
+  - type: hysteria
+    server: 137.175.82.41
+    port: 20022
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 01
+  - type: hysteria
+    server: 137.175.82.41
+    port: 45678
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 02
+  - type: hysteria
+    server: 137.175.82.42
+    port: 25671
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 03
+  - type: hysteria
+    server: 137.175.82.43
+    port: 25672
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 04
+  - type: hysteria
+    server: 137.175.82.44
+    port: 25673
+    auth_str: dongtaiwang.com
+    up: 11
+    down: 55
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 05
+  - type: hysteria
+    server: 38.174.184.194
+    port: 20022
+    auth_str: dongtaiwang.com
+    up: 20
+    down: 20
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 06
+  - type: hysteria
+    server: 38.174.184.195
+    port: 25674
+    auth_str: dongtaiwang.com
+    up: 20
+    down: 20
+    fast-open: true
+    protocol: udp
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    name: 🇺🇸 美国 07
+  - type: hysteria
+    server: 62.210.70.191
+    port: 33221
+    auth-str: dongtaiwang.com
+    sni: bing.com
+    skip-cert-verify: true
+    alpn:
+      - h3
+    protocol: udp
+    up: 11
+    down: 55
+    name: 🇫🇷 法国 01
   - type: vless
     server: 2001:bc8:32d7:302::14
     port: 37783
@@ -17,7 +120,7 @@ proxies:
       path: /OCrp5Ajs
       mode: auto
     skip-cert-verify: true
-    name: 🇫🇷 法国 01
+    name: 🇫🇷 法国 02
   - type: vless
     server: 2001:bc8:32d7:302::15
     port: 37783
@@ -36,7 +139,7 @@ proxies:
       path: /OCrp5Ajs
       mode: auto
     skip-cert-verify: true
-    name: 🇫🇷 法国 02
+    name: 🇫🇷 法国 03
   - type: vless
     server: 2001:bc8:32d7:302::16
     port: 37783
@@ -55,7 +158,7 @@ proxies:
       path: /OCrp5Ajs
       mode: auto
     skip-cert-verify: true
-    name: 🇫🇷 法国 03
+    name: 🇫🇷 法国 04
   - type: vless
     server: 2001:bc8:32d7:302::17
     port: 37783
@@ -74,4 +177,4 @@ proxies:
       path: /OCrp5Ajs
       mode: auto
     skip-cert-verify: true
-    name: 🇫🇷 法国 04
+    name: 🇫🇷 法国 05
