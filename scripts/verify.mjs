@@ -152,6 +152,7 @@ const render = await load("render.js");
 
 console.log("\n== 源与命名 ==");
 check("包含深层 PAC/ipp 目录源", common.SOURCES.some((s) => s.url.includes("backup/img/1/2/ipp/hysteria/")));
+check("包含深层 xray 1-4 源", ["1", "2", "3", "4"].every((n) => common.SOURCES.some((s) => s.url.includes(`backup/img/1/2/ipp/xray/${n}/config.json`))));
 check("源总数合理", common.SOURCES.length <= 50, `sources=${common.SOURCES.length}`);
 
 const nodes = await common.collectNodes();
@@ -237,6 +238,20 @@ check("vless reality 位于 tls.reality", vlessOut.tls?.reality?.public_key === 
 check("vless tls.enabled 为 true", vlessOut.tls?.enabled === true);
 check("vless grpc service_name 正确读取", vlessOut.transport?.type === "grpc" && vlessOut.transport.service_name === "TunService");
 check("hysteria 缺省带宽回退数值", typeof sbStrict.outbounds[1].up_mbps === "number" && typeof sbStrict.outbounds[1].down_mbps === "number");
+
+const xhttpNode = {
+	type: "vless", server: "2001:db8::14", port: 37783, uuid: "u-xhttp", name: "xhttp节点",
+	tls: true, servername: "www.yahoo.com", "client-fingerprint": "chrome",
+	"reality-opts": { "public-key": "pk", "short-id": "abcd" },
+	encryption: "mlkem768x25519plus.native.0rtt.abc",
+	network: "xhttp", "xhttp-opts": { path: "/OCrp5Ajs", mode: "auto" },
+};
+const xhttpUri = common.nodeToUri(xhttpNode);
+check("xhttp URI 含 type=xhttp/path/mode/encryption", xhttpUri.includes("type=xhttp") && xhttpUri.includes("path=%2FOCrp5Ajs") && xhttpUri.includes("mode=auto") && xhttpUri.includes("encryption="));
+const xhttpClash = yaml.load(render.renderClash([xhttpNode]));
+check("xhttp Clash 含 xhttp-opts 与 encryption", xhttpClash.proxies[0].network === "xhttp" && xhttpClash.proxies[0]["xhttp-opts"].path === "/OCrp5Ajs" && !!xhttpClash.proxies[0].encryption);
+const xhttpSb = JSON.parse(render.renderSingbox([xhttpNode]));
+check("sing-box 跳过 xhttp/encryption 节点", xhttpSb.outbounds.length === 0);
 
 console.log("\n== 稳定性 ==");
 const nodes2 = await common.collectNodes();

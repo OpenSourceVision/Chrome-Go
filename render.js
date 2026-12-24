@@ -67,6 +67,9 @@ function toOutbound(node) {
 	}
 
 	if (type === "vless" || type === "vmess") {
+		// sing-box 的 V2Ray Transport 不含 xhttp，vless 也无 encryption 字段；
+		// 这类节点在 sing-box 中无法表达，跳过以免产出内核拒绝的配置。
+		if (node.network === "xhttp" || (node.encryption && node.encryption !== "none")) return null;
 		const outbound = { ...base, uuid: node.uuid ?? "" };
 		if (type === "vless" && node.flow) outbound.flow = node.flow;
 		if (type === "vmess") {

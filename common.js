@@ -54,6 +54,8 @@ export const SOURCES = [
 	...["1", "2", "3", "4"].map((n) => ({ url: `${DEEP}/hysteria2/${n}/config.json`, type: "hysteria2" })),
 	// singbox 1-2 → 38.174.184.194:20022 / 38.174.184.195
 	...["1", "2"].map((n) => ({ url: `${DEEP}/singbox/${n}/config.json`, type: "singbox" })),
+	// xray 1-4 → 2001:bc8:32d7:302::14~17:37783 (vless + reality + xhttp)
+	...["1", "2", "3", "4"].map((n) => ({ url: `${DEEP}/xray/${n}/config.json`, type: "xray" })),
 	// clash.meta2 1-6 → 62.210.70.191:33221 等
 	...["1", "2", "3", "4", "5", "6"].map((n) => ({ url: `${DEEP}/clash.meta2/${n}/config.yaml`, type: "clash" })),
 	// PAC 备用镜像（137.175.82.41:20022 等端口）
@@ -286,8 +288,9 @@ function processXray(data, nodes) {
 	const protocol = outbound.protocol;
 	const stream = outbound.streamSettings ?? {};
 	const security = stream.security ?? "none";
-	const sni = stream.tlsSettings?.serverName ?? "";
-	const fp = stream.tlsSettings?.fingerprint || (security === "tls" ? "chrome" : "");
+	const reality = stream.realitySettings ?? {};
+	const sni = stream.tlsSettings?.serverName ?? reality.serverName ?? "";
+	const fp = stream.tlsSettings?.fingerprint ?? reality.fingerprint ?? (security === "tls" ? "chrome" : "");
 
 	const node = {
 		type: protocol,
@@ -302,9 +305,9 @@ function processXray(data, nodes) {
 	if (protocol === "vless") {
 		node.flow = user.flow ?? "";
 		if (fp) node["client-fingerprint"] = fp;
+		if (user.encryption && user.encryption !== "none") node.encryption = user.encryption; // Xray 后量子 / ML-KEM 加密
 	}
 	if (security === "reality") {
-		const reality = stream.realitySettings ?? {};
 		node["reality-opts"] = {
 			"public-key": reality.publicKey ?? "",
 			"short-id": reality.shortId ?? "",
@@ -320,6 +323,13 @@ function processXray(data, nodes) {
 			path: stream.wsSettings?.path ?? "",
 			headers: { host: stream.wsSettings?.headers?.Host ?? stream.wsSettings?.headers?.host ?? "" },
 		};
+	} else if (stream.network === "xhttp") {
+		const x = stream.xhttpSettings ?? {};
+		node["xhttp-opts"] = {
+			path: x.path ?? "/",
+			mode: x.mode ?? "auto",
+		};
+		if (x.host) node["xhttp-opts"].host = x.host;
 	} else if (stream.network && stream.network !== "tcp") {
 		return; // 未支持的传输方式
 	}
@@ -578,6 +588,13 @@ export function nodeToUri(node) {
 		if (node["ws-opts"]?.path) params.set("path", node["ws-opts"].path);
 		const wsHost = node["ws-opts"]?.headers?.host ?? node["ws-opts"]?.headers?.Host;
 		if (wsHost) params.set("host", wsHost);
+		if (node.network === "xhttp") {
+			const x = node["xhttp-opts"] ?? {};
+			if (x.path) params.set("path", x.path);
+			if (x.mode) params.set("mode", x.mode);
+			if (x.host) params.set("host", x.host);
+		}
+		if (node.encryption) params.set("encryption", node.encryption);
 		return `vless://${node.uuid}@${host}?${params.toString()}${fragment}`;
 	}
 
