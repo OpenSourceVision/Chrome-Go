@@ -195,7 +195,10 @@ if (ycfg) {
 	check("proxies 为非空数组", Array.isArray(ycfg.proxies) && ycfg.proxies.length > 0);
 	check("节点字段完整", ycfg.proxies.every((p) => p.name && p.type && p.server && p.port));
 	check("节点名符合重命名格式", ycfg.proxies.every((p) => /\S \S+ \d{2}$/.test(p.name)));
+	check("hysteria 带宽为数值", ycfg.proxies.filter((p) => p.type === "hysteria").every((p) => typeof p.up === "number" && typeof p.down === "number"));
 }
+const clashNoBw = yaml.load(render.renderClash([{ type: "hysteria", server: "1.2.3.4", port: 443, auth_str: "a", name: "测试" }]));
+check("hysteria 缺省带宽回退数值", clashNoBw.proxies[0].up === 100 && clashNoBw.proxies[0].down === 100);
 
 console.log("\n== renderSingbox (singbox.json) ==");
 let jcfg;

@@ -12,7 +12,19 @@ export function renderUri(nodes) {
 
 /** Clash 配置（YAML）：仅输出节点列表（proxies），不含其他配置内容。 */
 export function renderClash(nodes) {
-	const proxies = nodes.filter((n) => n.type !== "naive");
+	const proxies = nodes
+		.filter((n) => n.type !== "naive")
+		.map((n) => {
+			// mihomo 要求 hysteria 具备 up/down 数值字段，缺省时回退默认值
+			if (n.type === "hysteria") {
+				return {
+					...n,
+					up: toNumber(n.up) || 100,
+					down: toNumber(n.down) || 100,
+				};
+			}
+			return n;
+		});
 	return yaml.dump({ proxies }, {
 		lineWidth: -1,
 		noRefs: true,
