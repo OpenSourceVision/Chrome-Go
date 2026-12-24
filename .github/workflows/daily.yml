@@ -31,11 +31,38 @@ jobs:
           path: mihomo
           key: mihomo-${{ runner.os }}-v1
 
+      - name: 启用 Cloudflare WARP 获取 IPv6
+        # GitHub 托管 runner 默认无公网 IPv6 路由，WARP 提供 IPv6 出口以测活 IPv6 节点
+        # 失败不阻断：降级为纯 IPv4 测活，避免订阅中断
+        continue-on-error: true
+        run: |
+          set -e
+          . /etc/os-release
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl gpg lsb-release
+          curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg \
+            | sudo gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ $(lsb_release -cs) main" \
+            | sudo tee /etc/apt/sources.list.d/cloudflare-client.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq cloudflare-warp
+          sudo warp-cli --accept-tos registration new || sudo warp-cli --accept-tos registration existing
+          sudo warp-cli --accept-tos connect
+          for i in $(seq 1 6); do
+            if curl -6 -sL -o /dev/null --max-time 8 https://www.cloudflare.com/cdn-cgi/trace; then
+              echo "IPv6 已就绪: $(curl -6 -s --max-time 8 https://www.cloudflare.com/cdn-cgi/trace | grep '^ip=')"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "WARP IPv6 未就绪，降级为纯 IPv4 测活"
+          sudo warp-cli --accept-tos status
+
       - name: 生成订阅文件
         run: npm start
 
       - name: 提交变更
         run: |
+          sudo warp-cli --accept-tos disconnect 2>/dev/null || true
           if [ -n "$(git status --porcelain outputs nodes README.md)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
