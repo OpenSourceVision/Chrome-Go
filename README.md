@@ -6,16 +6,16 @@
 
 | 文件 | 格式 | 说明 |
 | --- | --- | --- |
-| `outputs/uri.txt` | `text/plain`（整体 Base64） | 每行一条节点 URI：hysteria / hysteria2 / vless / vmess / tuic / ss / ssr / naive |
-| `outputs/config.yaml` | YAML | 含「节点选择」「自动选择」分组 |
-| `outputs/config.json` | JSON | 含 mixed 入站、节点选择/自动选择/DIRECT/BLOCK |
+| `outputs/uri.txt` | `text/plain`（整体 Base64） | 通用订阅，每行一条节点 URI：hysteria / hysteria2 / vless / vmess / tuic / ss / ssr / naive |
+| `outputs/clash.yaml` | YAML | Clash/Mihomo 配置，含「节点选择」「自动选择」分组 |
+| `outputs/singbox.json` | JSON | sing-box 配置，含 mixed 入站、节点选择/自动选择/DIRECT/BLOCK |
 
 订阅地址（把 `<用户名>`、`<仓库名>` 替换为实际值）：
 
 ```
 https://raw.githubusercontent.com/<用户名>/<仓库名>/main/outputs/uri.txt
-https://raw.githubusercontent.com/<用户名>/<仓库名>/main/outputs/config.yaml
-https://raw.githubusercontent.com/<用户名>/<仓库名>/main/outputs/config.json
+https://raw.githubusercontent.com/<用户名>/<仓库名>/main/outputs/clash.yaml
+https://raw.githubusercontent.com/<用户名>/<仓库名>/main/outputs/singbox.json
 ```
 
 ## 节点落地 IP 重命名

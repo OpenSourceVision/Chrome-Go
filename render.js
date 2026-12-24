@@ -10,8 +10,8 @@ export function renderUri(nodes) {
 	return btoa(binary);
 }
 
-/** YAML 客户端配置：节点按落地国家命名，含节点选择与自动选择分组。 */
-export function renderYaml(nodes) {
+/** Clash 配置（YAML）：节点按落地国家命名，含节点选择与自动选择分组。 */
+export function renderClash(nodes) {
 	const proxies = nodes.filter((n) => n.type !== "naive");
 	const names = proxies.map((p) => p.name);
 
@@ -170,8 +170,8 @@ function toOutbound(node) {
 	return null;
 }
 
-/** JSON 客户端配置：含 mixed 入站、节点选择/自动选择/DIRECT/BLOCK。 */
-export function renderJson(nodes) {
+/** sing-box 配置（JSON）：含 mixed 入站、节点选择/自动选择/DIRECT/BLOCK。 */
+export function renderSingbox(nodes) {
 	const outbounds = nodes.map(toOutbound).filter(Boolean);
 	const tags = outbounds.map((o) => o.tag);
 

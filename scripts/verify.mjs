@@ -181,8 +181,8 @@ check("hysteria2 含 security=tls & alpn=h3", lines.some((l) =>
 check("tuic IPv6 主机带方括号", lines.some((l) => l.startsWith("tuic://") && l.includes("@[2001:db8::1]:443?")));
 check("无 undefined 泄漏", !b64decode(uriText).includes("undefined"));
 
-console.log("\n== renderYaml (config.yaml) ==");
-const yamlText = render.renderYaml(nodes);
+console.log("\n== renderClash (clash.yaml) ==");
+const yamlText = render.renderClash(nodes);
 let ycfg;
 try {
 	ycfg = yaml.load(yamlText);
@@ -197,10 +197,10 @@ if (ycfg) {
 	check("proxy-groups 含自动选择", ycfg["proxy-groups"].some((g) => g.name === "自动选择"));
 }
 
-console.log("\n== renderJson (config.json) ==");
+console.log("\n== renderSingbox (singbox.json) ==");
 let jcfg;
 try {
-	jcfg = JSON.parse(render.renderJson(nodes));
+	jcfg = JSON.parse(render.renderSingbox(nodes));
 } catch (error) {
 	failures += 1;
 	console.error(`  FAIL  JSON 解析失败: ${error.message}`);

@@ -6,7 +6,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { collectNodes } from "./common.js";
-import { renderUri, renderYaml, renderJson } from "./render.js";
+import { renderUri, renderClash, renderSingbox } from "./render.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(ROOT, "outputs");
@@ -21,8 +21,8 @@ async function main() {
 	await mkdir(OUT, { recursive: true });
 	const files = [
 		["uri.txt", renderUri(nodes)],
-		["config.yaml", renderYaml(nodes)],
-		["config.json", renderJson(nodes)],
+		["clash.yaml", renderClash(nodes)],
+		["singbox.json", renderSingbox(nodes)],
 	];
 	for (const [name, content] of files) {
 		await writeFile(path.join(OUT, name), content, "utf8");
